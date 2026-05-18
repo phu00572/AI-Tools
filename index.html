@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoRE 山域搜救技能交流 · 課堂管理工具</title>
+<script src="https://www.youtube.com/iframe_api"></script>
+<style>
+/* ══════════════════════════════════════════
+   RESET & CSS VARIABLES
+══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* MoRE Brand Palette — from 2025 backdrop & 2026 trophy */
+  --bg:        #0c1018;   /* near-black navy  */
+  --surface:   #131c2a;   /* card bg          */
+  --surface2:  #1a2638;   /* elevated card    */
+  --surface3:  #223044;   /* hover state      */
+  --accent:    #e07820;   /* rescue rope amber */
+  --green:     #3a9040;   /* mountain green   */
+  --gold:      #c89010;   /* summit gold      */
+  --teal:      #1a8878;   /* alpine teal      */
+  --text:      #e4dfd4;   /* misty parchment  */
+  --muted:     #6a8298;   /* fog grey-blue    */
+  --danger:    #cc2222;   /* rescue red       */
+  --line:      #223040;   /* border           */
+  --rope:      #a86030;   /* rope brown       */
+}
+
+html, body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, 'Microsoft JhengHei', sans-serif;
+}
+
+/* ══════════════════════════════════════════
+   HEADER — MoRE Mountain Scene
+══════════════════════════════════════════ */
+#app-header {
+  position: relative;
+  height: 130px;
+  overflow: hidden;
+}
+
+.header-mountain-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none;
+}
+
+.header-overlay {
+  position: relative; z-index: 10;
+  display: flex; align-items: center;
+  height: 100%; padding: 0 20px 8px;
+  gap: 16px;
+}
+
+/* MoRE Circular Badge */
+.more-badge-svg {
+  width: 82px; height: 82px; flex-shrink: 0;
+  filter: invert(1) drop-shadow(0 2px 10px rgba(0,0,0,.6));
+}
+
+.header-text { flex: 1; min-width: 0; }
+
+.header-main {
+  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-weight: 900; letter-spacing: .06em;
+  color: #fff; line-height: 1.05;
+  text-shadow: 0 2px 16px rgba(0,0,0,.7);
+}
+
+.header-en {
+  font-size: clamp(.65rem, 1.6vw, .88rem);
+  color: var(--accent); letter-spacing: .08em;
+  margin-top: 4px;
+}
+
+.header-coord {
+  font-size: .6rem; color: rgba(255,255,255,.28);
+  letter-spacing: .06em; font-family: monospace; margin-top: 5px;
+}
+
+.header-deco {
+  display: flex; flex-direction: column;
+  align-items: flex-end; gap: 3px;
+  font-size: .65rem; color: rgba(255,255,255,.3);
+  letter-spacing: .1em; font-family: monospace;
+  white-space: nowrap;
+}
+
+.header-border {
+  height: 3px;
+  background: linear-gradient(90deg,
+    var(--danger) 0%, var(--accent) 30%, var(--gold) 60%,
+    var(--green) 80%, var(--teal) 100%);
+}
+
+/* ══════════════════════════════════════════
+   TAB NAVIGATION
+══════════════════════════════════════════ */
+#tabs {
+  display: flex; gap: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 0 6px;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 3px 16px rgba(0,0,0,.5);
+}
+
+.tab-btn {
+  flex: 1; padding: 13px 6px;
+  border: none; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--muted);
+  font-size: clamp(.72rem, 1.7vw, .93rem); font-weight: 700;
+  cursor: pointer; transition: all .2s;
+  white-space: nowrap; letter-spacing: .03em;
+}
+.tab-btn:hover { color: var(--text); background: var(--surface2); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ══════════════════════════════════════════
+   SECTIONS
+══════════════════════════════════════════ */
+section { display: none; padding: 22px 18px; min-height: calc(100vh - 180px); }
+section.active { display: block; }
+
+/* ══════════════════════════════════════════
+   SHARED COMPONENTS
+══════════════════════════════════════════ */
+.sec-title {
+  display: flex; align-items: center; gap: 12px;
+  font-size: clamp(1.1rem, 2.8vw, 1.6rem);
+  font-weight: 900; color: var(--accent);
+  margin-bottom: 20px; letter-spacing: .05em;
+}
+.sec-title::before {
+  content: ''; flex-shrink: 0;
+  display: block; width: 4px; height: 1.3em;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--danger) 100%);
+  border-radius: 2px;
+}
+
+h3 {
+  font-size: clamp(.88rem, 2.1vw, 1.05rem);
+  color: var(--green); margin-bottom: 10px; font-weight: 700;
+  letter-spacing: .03em;
+}
+
+.card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 18px; margin-bottom: 14px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 11px 20px; border: none; border-radius: 9px;
+  font-size: clamp(.84rem, 1.9vw, 1rem); font-weight: 700;
+  cursor: pointer; transition: all .15s; min-height: 46px; gap: 7px;
+  letter-spacing: .02em; text-decoration: none;
+}
+.btn:active { transform: scale(.95); }
+.btn-primary  { background: var(--accent); color: #0c1018; }
+.btn-primary:hover  { filter: brightness(1.12); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--line); }
+.btn-secondary:hover { background: var(--surface3); }
+.btn-danger  { background: var(--danger); color: #fff; }
+.btn-danger:hover  { filter: brightness(1.12); }
+.btn-success { background: #2a8a2a; color: #fff; }
+.btn-success:hover { filter: brightness(1.12); }
+.btn-warn    { background: #a07010; color: #fff; }
+.btn-warn:hover    { filter: brightness(1.12); }
+.btn-sm { padding: 8px 14px; min-height: 36px; font-size: .84rem; }
+.btn-nav { background: #1a2840; color: #88aadd; border: 1px solid #2a4060; }
+.btn-nav:hover { background: #223058; }
+
+/* Inputs */
+input[type=number], input[type=text] {
+  background: var(--surface2); border: 1px solid var(--line);
+  border-radius: 8px; color: var(--text);
+  padding: 10px 13px; font-size: 1rem; outline: none;
+  transition: border-color .2s;
+}
+input[type=number] { padding-right: 4px; }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { opacity: 1; cursor: pointer; }
+input:focus { border-color: var(--accent); }
+
+textarea {
+  width: 100%; background: var(--surface2); border: 1px solid var(--line);
+  border-radius: 8px; color: var(--text);
+  padding: 12px; font-size: .94rem; resize: vertical;
+  outline: none; font-family: inherit; transition: border-color .2s;
+  line-height: 1.55;
+}
+textarea:focus { border-color: var(--accent); }
+
+label { font-size: .9rem; color: var(--muted); }
+
+/* ══════════════════════════════════════════
+   HISTORY COMPONENT
+══════════════════════════════════════════ */
+details.hist-wrap {
+  margin-top: 18px; border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden;
+}
+details.hist-wrap summary {
+  list-style: none; cursor: pointer;
+  padding: 11px 16px; background: var(--surface2);
+  color: var(--muted); font-size: .87rem; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+  user-select: none; transition: color .2s;
+}
+details.hist-wrap summary::-webkit-details-marker { display: none; }
+details.hist-wrap[open] summary { color: var(--accent); }
+.hbadge {
+  background: var(--surface3); color: var(--text);
+  border-radius: 20px; padding: 1px 9px; font-size: .75rem;
+}
+.hentry-vid { cursor: pointer; display: flex; gap: 12px; align-items: center; }
+.hentry-vid:hover { background: var(--surface3); }
+.vthumb { width: 88px; height: 50px; object-fit: cover; border-radius: 5px; flex-shrink: 0; background: #000; }
+.hentry-vid .hlabel { font-size: .88rem; color: var(--text); line-height: 1.35; }
+.hist-list { background: var(--surface); }
+.hentry { padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: .85rem; }
+.hentry:last-child { border-bottom: none; }
+.hdate  { color: var(--muted); font-size: .74rem; margin-bottom: 3px; }
+.hlabel { color: var(--text); font-weight: 600; }
+.hdetail { color: var(--muted); font-size: .79rem; margin-top: 4px; line-height: 1.55; }
+
+/* ══════════════════════════════════════════
+   MODULE 1 — TIMER
+══════════════════════════════════════════ */
+#timer-display {
+  font-size: clamp(5rem, 18vw, 14rem);
+  font-weight: 900; letter-spacing: .04em;
+  text-align: center; line-height: 1; margin: 16px 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  text-shadow: 0 0 60px rgba(224,120,32,.32),
+               0 0 120px rgba(224,120,32,.12);
+}
+#timer-display.flash { animation: flashAnim .4s 6; }
+@keyframes flashAnim {
+  0%,100% { color: var(--accent); text-shadow: 0 0 60px rgba(224,120,32,.32); }
+  50%      { color: var(--danger); text-shadow: 0 0 80px rgba(204,34,34,.7); }
+}
+
+.tmr-quick   { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+.tmr-custom  { display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+.tmr-custom input[type=number] { width: 58px; text-align: center; padding: 10px 4px; -moz-appearance: textfield; }
+.tmr-custom input[type=number]::-webkit-inner-spin-button,
+.tmr-custom input[type=number]::-webkit-outer-spin-button { display: none; }
+.num-stepper { display: flex; align-items: center; gap: 0; }
+.num-stepper .step-btn {
+  background: var(--surface3); color: var(--text);
+  border: 1px solid var(--line); font-size: 1.1rem; font-weight: 700;
+  width: 36px; height: 44px; cursor: pointer; line-height: 1;
+  transition: background .15s;
+}
+.num-stepper .step-btn:first-child { border-radius: 8px 0 0 8px; border-right: none; }
+.num-stepper .step-btn:last-child  { border-radius: 0 8px 8px 0; border-left: none; }
+.num-stepper .step-btn:hover { background: var(--accent); color: #fff; }
+.num-stepper input { border-radius: 0; border-left: none; border-right: none; }
+.tmr-ctrl    { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.tmr-nav     { margin-top: 22px; display: flex; justify-content: center; }
+
+/* ══════════════════════════════════════════
+   MODULE 2 — VIDEO
+══════════════════════════════════════════ */
+.vid-url-row  { display: flex; gap: 8px; margin-bottom: 12px; }
+.vid-url-row input { flex: 1; }
+.vid-ctrl-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+#vid-status   { color: var(--muted); font-size: .82rem; margin-bottom: 8px; min-height: 1.1em; }
+
+#vid-wrap {
+  position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;
+  border-radius: 10px; background: #000; margin-top: 8px;
+  border: 1px solid var(--line);
+}
+#vid-wrap.hidden { display: none; }
+#vid-wrap > div,
+#vid-wrap iframe {
+  position: absolute !important; top: 0 !important; left: 0 !important;
+  width: 100% !important; height: 100% !important; border: 0;
+}
+
+/* fullscreen fixes */
+#vid-wrap:fullscreen,
+#vid-wrap:-webkit-full-screen {
+  padding-bottom: 0; width: 100vw; height: 100vh; border-radius: 0;
+}
+#vid-wrap:fullscreen > div,
+#vid-wrap:fullscreen iframe,
+#vid-wrap:-webkit-full-screen > div,
+#vid-wrap:-webkit-full-screen iframe { height: 100vh !important; }
+
+/* ══════════════════════════════════════════
+   MODULE 3 — GROUPER
+══════════════════════════════════════════ */
+.grp-layout {
+  display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start;
+}
+.grp-names     { flex: 1; min-width: 200px; }
+.grp-names textarea { min-height: 168px; }
+.grp-settings  { display: flex; flex-direction: column; gap: 12px; min-width: 168px; }
+.field         { display: flex; flex-direction: column; gap: 6px; }
+
+#grp-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px; margin-top: 18px;
+}
+.grp-card { border-radius: 11px; padding: 13px; border: 2px solid; }
+.grp-card h4 { font-size: .9rem; margin-bottom: 8px; font-weight: 700; }
+.grp-card ul  { list-style: none; }
+.grp-card li  { padding: 3px 0; font-size: .87rem; border-bottom: 1px solid rgba(255,255,255,.06); }
+.grp-card li:last-child { border-bottom: none; }
+
+/* ══════════════════════════════════════════
+   MODULE 4 — LOTTERY
+══════════════════════════════════════════ */
+.lot-layout {
+  display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start;
+}
+.lot-names-wrap { flex: 1; min-width: 200px; }
+.lot-names-wrap textarea { min-height: 138px; }
+.sync-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sync-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.lot-settings { display: flex; flex-direction: column; gap: 12px; min-width: 168px; }
+
+#lot-reel {
+  text-align: center; font-size: clamp(2.2rem, 9vw, 5.5rem);
+  font-weight: 900; color: var(--gold);
+  min-height: 112px; display: flex; align-items: center; justify-content: center;
+  background: var(--surface2); border-radius: 12px; margin: 18px 0;
+  text-shadow: 0 0 30px rgba(200,144,16,.4);
+  padding: 10px; word-break: break-all;
+  border: 1px solid var(--line);
+  transition: color .08s;
+}
+#lot-reel.idle { color: var(--muted); font-size: 1.4rem; font-weight: 400; }
+
+#lot-results {
+  display: flex; flex-wrap: wrap; gap: 12px;
+  margin-top: 8px; justify-content: center;
+}
+.winner-card {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--danger) 100%);
+  color: #fff; border-radius: 11px; padding: 12px 22px;
+  font-size: clamp(1.1rem, 3vw, 1.5rem); font-weight: 800;
+  box-shadow: 0 4px 22px rgba(224,120,32,.28);
+  animation: popIn .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn {
+  from { transform: scale(.3) rotate(-8deg); opacity: 0; }
+  to   { transform: scale(1)  rotate(0deg);  opacity: 1; }
+}
+
+/* ══════════════════════════════════════════
+   SCROLLBAR
+══════════════════════════════════════════ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     HEADER — Mountain Rescue Scene
+══════════════════════════════════════════ -->
+<header id="app-header">
+  <!-- Layered mountain scene (inspired by 2025 MoRE backdrop) -->
+  <svg class="header-mountain-bg" viewBox="0 0 1400 130"
+       preserveAspectRatio="xMidYMax slice"
+       xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#040810"/>
+        <stop offset="60%"  stop-color="#091220"/>
+        <stop offset="100%" stop-color="#0e1e12"/>
+      </linearGradient>
+      <radialGradient id="horizG" cx="50%" cy="100%" r="60%">
+        <stop offset="0%"   stop-color="#e07820" stop-opacity=".22"/>
+        <stop offset="50%"  stop-color="#c89010" stop-opacity=".08"/>
+        <stop offset="100%" stop-color="transparent"/>
+      </radialGradient>
+      <radialGradient id="moonG" cx="72%" cy="18%" r="8%">
+        <stop offset="0%"   stop-color="#ffe060" stop-opacity=".5"/>
+        <stop offset="100%" stop-color="transparent"/>
+      </radialGradient>
+    </defs>
+
+    <!-- Sky -->
+    <rect width="1400" height="130" fill="url(#skyG)"/>
+    <!-- Horizon glow -->
+    <rect width="1400" height="130" fill="url(#horizG)"/>
+    <!-- Moon/sun glow -->
+    <rect width="1400" height="130" fill="url(#moonG)"/>
+
+    <!-- Stars (small dots) -->
+    <g fill="rgba(255,255,255,.55)" font-size="2">
+      <circle cx="120"  cy="12" r="1"/><circle cx="320" cy="8"  r="1.2"/>
+      <circle cx="540"  cy="15" r="0.8"/><circle cx="760" cy="6" r="1"/>
+      <circle cx="980"  cy="11" r="1.3"/><circle cx="1180" cy="9" r="0.9"/>
+      <circle cx="1320" cy="14" r="1"/><circle cx="200" cy="22" r="0.8"/>
+      <circle cx="450"  cy="20" r="1"/><circle cx="860" cy="18" r="0.7"/>
+      <circle cx="1100" cy="22" r="1.1"/>
+    </g>
+
+    <!-- Far range — blue-grey (distant ridgeline) -->
+    <path d="M0,130 L0,72 L60,44 L140,68 L240,28 L360,58 L460,22
+             L580,52 L700,30 L820,56 L930,18 L1060,50 L1160,24
+             L1280,54 L1400,32 L1400,130Z"
+          fill="#1e2d40" opacity=".85"/>
+
+    <!-- Mid range — forest green (tree-covered slopes) -->
+    <path d="M0,130 L0,84 L80,60 L200,80 L320,50 L440,74 L560,44
+             L680,70 L800,40 L920,66 L1040,42 L1160,68 L1280,46
+             L1400,64 L1400,130Z"
+          fill="#152c18" opacity=".92"/>
+
+    <!-- Near silhouette — dark (foreground ridgeline) -->
+    <path d="M0,130 L0,96 L120,80 L250,94 L380,76 L510,90 L640,72
+             L770,88 L900,70 L1030,86 L1160,74 L1290,90 L1400,78
+             L1400,130Z"
+          fill="#0a1014"/>
+
+    <!-- Horizon warm line -->
+    <rect x="0" y="126" width="1400" height="4"
+          fill="url(#horizG)" opacity=".6"/>
+
+    <!-- Topographic contour lines (decorative) -->
+    <g stroke="rgba(74,154,72,.1)" stroke-width="0.8" fill="none">
+      <path d="M0,108 Q350,100 700,112 Q1050,120 1400,108"/>
+      <path d="M0,116 Q350,108 700,120 Q1050,128 1400,116"/>
+    </g>
+  </svg>
+
+  <!-- Header content overlay -->
+  <div class="header-overlay">
+    <!-- MoRE Badge -->
+    <img class="more-badge-svg" src="more-logo-1.png" alt="MoRE Logo">
+
+    <div class="header-text">
+      <div class="header-main">山域搜救技能交流</div>
+      <div class="header-en">Mountain Rescue Exchange &nbsp;·&nbsp; 課堂管理工具</div>
+    </div>
+
+  </div>
+</header>
+<div class="header-border"></div>
+
+<!-- ══════════════════════════════════════════
+     TAB NAVIGATION
+══════════════════════════════════════════ -->
+<div id="tabs">
+  <button class="tab-btn active" data-tab="timer"
+          onclick="switchTab('timer')">⏱ 下課計時器</button>
+  <button class="tab-btn"        data-tab="media"
+          onclick="switchTab('media')">▶ 音樂影片</button>
+  <button class="tab-btn"        data-tab="group"
+          onclick="switchTab('group')">👥 隨機分組</button>
+  <button class="tab-btn"        data-tab="lottery"
+          onclick="switchTab('lottery')">🎲 隨機抽籤</button>
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     MODULE 1 — TIMER
+══════════════════════════════════════════ -->
+<section id="tab-timer" class="active">
+  <div class="sec-title">⏱ 下課計時器</div>
+
+  <div class="tmr-quick">
+    <button class="btn btn-secondary" onclick="timerQuick(5)">5 分鐘</button>
+    <button class="btn btn-secondary" onclick="timerQuick(10)">10 分鐘</button>
+    <button class="btn btn-secondary" onclick="timerQuick(15)">15 分鐘</button>
+    <button class="btn btn-secondary" onclick="timerQuick(20)">20 分鐘</button>
+  </div>
+
+  <div class="tmr-custom">
+    <label>自訂：</label>
+    <div class="num-stepper">
+      <button class="step-btn" onclick="stepNum('t-min',-1)">−</button>
+      <input type="number" id="t-min" value="5" min="0" max="99">
+      <button class="step-btn" onclick="stepNum('t-min', 1)">+</button>
+    </div>
+    <span style="color:var(--muted)">分</span>
+    <div class="num-stepper">
+      <button class="step-btn" onclick="stepNum('t-sec',-1)">−</button>
+      <input type="number" id="t-sec" value="0" min="0" max="59">
+      <button class="step-btn" onclick="stepNum('t-sec', 1)">+</button>
+    </div>
+    <span style="color:var(--muted)">秒</span>
+    <button class="btn btn-secondary btn-sm" onclick="timerSetCustom()">設定</button>
+  </div>
+
+  <div id="timer-display">05:00</div>
+
+  <div class="tmr-ctrl">
+    <button class="btn btn-success" id="btn-start" onclick="timerStart()">▶ 開始</button>
+    <button class="btn btn-warn"    id="btn-pause" onclick="timerPause()" disabled>⏸ 暫停</button>
+    <button class="btn btn-danger"  onclick="timerReset()">↺ 重設</button>
+  </div>
+
+  <div class="tmr-nav">
+    <button class="btn btn-nav" onclick="switchTab('media')">▶ 前往音樂影片</button>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════════════
+     MODULE 2 — VIDEO
+══════════════════════════════════════════ -->
+<section id="tab-media">
+  <div class="sec-title">▶ 音樂與影片播放</div>
+
+  <div class="card">
+    <h3>YouTube 影片播放</h3>
+    <p style="color:var(--muted);font-size:.82rem;margin-bottom:12px">
+      ⚠️ 計時器倒數結束後，影片將自動停止並切換回計時器頁面
+    </p>
+
+    <div class="vid-url-row">
+      <input type="text" id="yt-url-input"
+             placeholder="貼上 YouTube 影片 URL 或影片 ID（11 碼）">
+      <button class="btn btn-secondary" onclick="loadVideo()">載入</button>
+    </div>
+
+    <p id="vid-status"></p>
+
+    <div class="vid-ctrl-row">
+      <button class="btn btn-success" id="btn-vplay"  onclick="vidPlay()"  disabled>▶ 播放</button>
+      <button class="btn btn-warn"    id="btn-vpause" onclick="vidPause()" disabled>⏸ 暫停</button>
+      <button class="btn btn-danger btn-sm"  id="btn-vstop"  onclick="vidStop()"  disabled>⏹ 停止</button>
+      <button class="btn btn-secondary btn-sm"               onclick="toggleFullscreen()">⛶ 全螢幕</button>
+    </div>
+
+    <div id="vid-wrap" class="hidden">
+      <div id="vid-player-el"></div>
+    </div>
+  </div>
+
+  <details class="hist-wrap">
+    <summary>📋 最近播放紀錄
+      <span class="hbadge" id="vid-hbadge">0</span>
+    </summary>
+    <div class="hist-list" id="vid-hlist"></div>
+  </details>
+</section>
+
+
+<!-- ══════════════════════════════════════════
+     MODULE 3 — GROUPER
+══════════════════════════════════════════ -->
+<section id="tab-group">
+  <div class="sec-title">👥 隨機分組器</div>
+
+  <div class="card">
+    <div class="grp-layout">
+      <div class="grp-names">
+        <h3>人員名單
+          <span style="color:var(--muted);font-size:.78rem">（每行一個名字）</span>
+        </h3>
+        <textarea id="grp-names" rows="8"
+          placeholder="王小明&#10;李小華&#10;陳小美&#10;張大偉&#10;林志遠&#10;..."></textarea>
+      </div>
+      <div class="grp-settings">
+        <div class="field">
+          <label>分組數量</label>
+          <input type="number" id="grp-count" value="3" min="1" max="20" style="width:80px">
+        </div>
+        <button class="btn btn-primary"   onclick="doGroup()">🔀 開始分組</button>
+        <button class="btn btn-secondary" onclick="doGroup()">↺ 重新分組</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="grp-results"></div>
+
+  <details class="hist-wrap">
+    <summary>📋 最近分組紀錄
+      <span class="hbadge" id="grp-hbadge">0</span>
+    </summary>
+    <div class="hist-list" id="grp-hlist"></div>
+  </details>
+</section>
+
+
+<!-- ══════════════════════════════════════════
+     MODULE 4 — LOTTERY
+══════════════════════════════════════════ -->
+<section id="tab-lottery">
+  <div class="sec-title">🎲 隨機抽籤器</div>
+
+  <div class="card">
+    <div class="lot-layout">
+      <div class="lot-names-wrap">
+        <div class="sync-row">
+          <input type="checkbox" id="sync-chk" onchange="toggleSync()">
+          <label for="sync-chk" style="color:var(--text);cursor:pointer;font-size:.92rem">
+            同步使用分組器名單
+          </label>
+        </div>
+        <div id="lot-name-area">
+          <h3>人員名單
+            <span style="color:var(--muted);font-size:.78rem">（每行一個名字）</span>
+          </h3>
+          <textarea id="lot-names" rows="7"
+            placeholder="王小明&#10;李小華&#10;陳小美&#10;..."></textarea>
+        </div>
+      </div>
+      <div class="lot-settings">
+        <div class="field">
+          <label>抽出人數</label>
+          <input type="number" id="lot-count" value="1" min="1" max="50" style="width:80px">
+        </div>
+        <button class="btn btn-primary"   id="btn-draw"   onclick="startLottery()">🎲 開始抽籤</button>
+        <button class="btn btn-secondary" id="btn-redraw" onclick="startLottery()" disabled>↺ 重抽</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lot-reel" class="idle">按下「開始抽籤」</div>
+  <div id="lot-results"></div>
+
+  <details class="hist-wrap">
+    <summary>📋 最近抽籤紀錄
+      <span class="hbadge" id="lot-hbadge">0</span>
+    </summary>
+    <div class="hist-list" id="lot-hlist"></div>
+  </details>
+</section>
+
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════ -->
+<script>
+// ── YouTube IFrame API ──────────────────
+var vidPlayer  = null;
+var ytApiReady = false;
+
+function onYouTubeIframeAPIReady() { ytApiReady = true; }
+
+function waitApi(cb) {
+  if (ytApiReady) { cb(); return; }
+  const t = setInterval(() => { if (ytApiReady) { clearInterval(t); cb(); } }, 80);
+}
+
+function parseVid(raw) {
+  raw = (raw || '').trim();
+  const r = [
+    /[?&]v=([a-zA-Z0-9_-]{11})/,
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /\/(?:embed|shorts)\/([a-zA-Z0-9_-]{11})/,
+  ];
+  for (const re of r) { const m = raw.match(re); if (m) return m[1]; }
+  if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) return raw;
+  return null;
+}
+
+// ── TAB SWITCH ──────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.tab === id));
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// ── TIMER ────────────────────────────────
+let tmrTotal = 5 * 60, tmrLeft = tmrTotal;
+let tmrTick  = null,   tmrRunning = false;
+
+const tmrEl    = document.getElementById('timer-display');
+const btnStart = document.getElementById('btn-start');
+const btnPause = document.getElementById('btn-pause');
+
+const fmt = s =>
+  String(Math.floor(s / 60)).padStart(2,'0') + ':' +
+  String(s % 60).padStart(2,'0');
+
+function tmrRender() { tmrEl.textContent = fmt(tmrLeft); }
+
+function timerQuick(m) {
+  tmrStop(); tmrTotal = m * 60; tmrLeft = tmrTotal;
+  tmrRender(); btnStart.disabled = false; btnPause.disabled = true;
+}
+
+function stepNum(id, delta) {
+  const el = document.getElementById(id);
+  const min = parseInt(el.min) ?? 0;
+  const max = parseInt(el.max) ?? 99;
+  el.value = Math.max(min, Math.min(max, (parseInt(el.value) || 0) + delta));
+}
+
+function timerSetCustom() {
+  tmrStop();
+  tmrTotal =
+    (parseInt(document.getElementById('t-min').value) || 0) * 60 +
+    (parseInt(document.getElementById('t-sec').value) || 0);
+  tmrLeft = tmrTotal;
+  tmrRender(); btnStart.disabled = false; btnPause.disabled = true;
+}
+
+function timerStart() {
+  if (tmrRunning) return;
+  if (tmrLeft <= 0) tmrLeft = tmrTotal;
+  tmrRunning = true; btnStart.disabled = true; btnPause.disabled = false;
+  tmrTick = setInterval(() => {
+    tmrLeft--; tmrRender();
+    if (tmrLeft <= 0) { tmrStop(); timerFinished(); }
+  }, 1000);
+}
+
+function timerPause() {
+  tmrStop(); btnStart.disabled = false; btnPause.disabled = true;
+}
+
+function tmrStop() {
+  tmrRunning = false; clearInterval(tmrTick); tmrTick = null;
+}
+
+function timerReset() {
+  tmrStop(); tmrLeft = tmrTotal; tmrRender();
+  tmrEl.classList.remove('flash');
+  btnStart.disabled = false; btnPause.disabled = true;
+}
+
+function timerFinished() {
+  // ① Stop video
+  if (vidPlayer && typeof vidPlayer.stopVideo === 'function') {
+    try { vidPlayer.stopVideo(); } catch(e) {}
+  }
+  // ② Exit fullscreen
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  // ③ Jump to timer tab
+  switchTab('timer');
+  // ④ Flash + beep
+  tmrEl.classList.remove('flash');
+  void tmrEl.offsetWidth;
+  tmrEl.classList.add('flash');
+  playBeeps(3);
+  btnStart.disabled = false; btnPause.disabled = true;
+}
+
+let audioCtx;
+function playBeeps(n) {
+  if (!audioCtx)
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  for (let i = 0; i < n; i++) {
+    const osc  = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.type = 'sine'; osc.frequency.value = 880;
+    const t = audioCtx.currentTime + i * 0.45;
+    gain.gain.setValueAtTime(0.6, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    osc.start(t); osc.stop(t + 0.35);
+  }
+}
+
+tmrRender();
+
+// ── VIDEO ────────────────────────────────
+function loadVideo() {
+  const raw = document.getElementById('yt-url-input').value.trim();
+  if (!raw) { alert('請先輸入 YouTube 影片網址或影片 ID'); return; }
+  const id = parseVid(raw);
+  if (!id) {
+    alert('無法識別影片 ID。\n請確認網址格式（youtube.com/watch?v=...　或　youtu.be/...）');
+    return;
+  }
+
+  const status = document.getElementById('vid-status');
+  status.textContent = '載入中…';
+
+  waitApi(() => {
+    const wrap = document.getElementById('vid-wrap');
+
+    if (vidPlayer && typeof vidPlayer.destroy === 'function') {
+      vidPlayer.destroy();
+      wrap.innerHTML = '<div id="vid-player-el"></div>';
+    }
+    vidPlayer = null;
+    wrap.classList.remove('hidden');
+
+    vidPlayer = new YT.Player('vid-player-el', {
+      height: '100%', width: '100%',
+      videoId: id,
+      playerVars: { autoplay: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady(e) {
+          status.textContent = '✅ 影片已載入，播放中';
+          e.target.playVideo();
+          ['btn-vplay','btn-vpause','btn-vstop'].forEach(bid =>
+            document.getElementById(bid).disabled = false);
+          const info  = e.target.getVideoData();
+          const title = info && info.title ? info.title : id;
+          saveHist('video', { id, title, url: raw });
+        },
+        onError(e) {
+          const M = {
+            2:  '影片 ID 無效',
+            100:'影片不存在或已被移除',
+            101:'影片擁有者不允許嵌入播放',
+            150:'影片擁有者不允許嵌入播放'
+          };
+          status.textContent = '⚠️ ' + (M[e.data] || `播放錯誤 (code ${e.data})`);
+        }
+      }
+    });
+  });
+}
+
+function vidPlay()  { if (vidPlayer) try { vidPlayer.playVideo();  } catch(e){} }
+function vidPause() { if (vidPlayer) try { vidPlayer.pauseVideo(); } catch(e){} }
+function vidStop()  { if (vidPlayer) try { vidPlayer.stopVideo();  } catch(e){} }
+
+function vidLoadFromHist(id, url) {
+  const input = document.getElementById('yt-url-input');
+  input.value = url || id;
+  switchTab('media');
+  loadVideo();
+}
+
+function toggleFullscreen() {
+  const el = document.getElementById('vid-wrap');
+  if (!document.fullscreenElement) {
+    (el.requestFullscreen || el.webkitRequestFullscreen).call(el)
+      .catch(e => console.warn('FS error', e));
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+// ── GROUPER ──────────────────────────────
+const GRP_COLORS = [
+  { bg:'#4a1010', border:'#f87171', text:'#fecaca' },
+  { bg:'#4a2608', border:'#fb923c', text:'#fed7aa' },
+  { bg:'#3c2c06', border:'#fbbf24', text:'#fef3c7' },
+  { bg:'#0c3018', border:'#4ade80', text:'#bbf7d0' },
+  { bg:'#0a2c2c', border:'#2dd4bf', text:'#99f6e4' },
+  { bg:'#0e1e4a', border:'#60a5fa', text:'#bfdbfe' },
+  { bg:'#280e5a', border:'#a78bfa', text:'#e9d5ff' },
+  { bg:'#3e0828', border:'#f472b6', text:'#fbcfe8' },
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getNames(id) {
+  return document.getElementById(id).value
+    .split('\n').map(s => s.trim()).filter(Boolean);
+}
+
+function doGroup() {
+  const names = getNames('grp-names');
+  if (!names.length) { alert('請先輸入人員名單'); return; }
+  const n = Math.max(1, parseInt(document.getElementById('grp-count').value) || 2);
+  const shuffled = shuffle(names);
+  const groups   = Array.from({ length: n }, () => []);
+  shuffled.forEach((name, i) => groups[i % n].push(name));
+
+  const out = document.getElementById('grp-results');
+  out.innerHTML = '';
+  groups.forEach((g, i) => {
+    const c    = GRP_COLORS[i % GRP_COLORS.length];
+    const card = document.createElement('div');
+    card.className = 'grp-card';
+    card.style.cssText =
+      `background:${c.bg};border-color:${c.border};color:${c.text}`;
+    const h4 = document.createElement('h4');
+    h4.style.color   = c.border;
+    h4.textContent   = `第 ${i + 1} 組（${g.length} 人）`;
+    const ul = document.createElement('ul');
+    g.forEach(name => {
+      const li = document.createElement('li');
+      li.textContent = name;
+      ul.appendChild(li);
+    });
+    card.appendChild(h4); card.appendChild(ul);
+    out.appendChild(card);
+  });
+
+  saveHist('group', {
+    total: names.length, n,
+    groups: groups.map((g, i) => `第${i + 1}組：${g.join('、')}`)
+  });
+}
+
+// ── LOTTERY ──────────────────────────────
+let lotRunning = false;
+
+function toggleSync() {
+  document.getElementById('lot-name-area').style.display =
+    document.getElementById('sync-chk').checked ? 'none' : 'block';
+}
+
+function getLotPool() {
+  return document.getElementById('sync-chk').checked
+    ? getNames('grp-names')
+    : getNames('lot-names');
+}
+
+function startLottery() {
+  if (lotRunning) return;
+  const pool = getLotPool();
+  if (!pool.length) { alert('請先輸入人員名單'); return; }
+  const n = Math.max(1, Math.min(
+    parseInt(document.getElementById('lot-count').value) || 1, pool.length));
+  const winners = shuffle(pool).slice(0, n);
+
+  const reel = document.getElementById('lot-reel');
+  const res  = document.getElementById('lot-results');
+  reel.classList.remove('idle');
+  res.innerHTML = '';
+  lotRunning = true;
+  document.getElementById('btn-draw').disabled   = true;
+  document.getElementById('btn-redraw').disabled = true;
+
+  // Fast spin phase
+  let elapsed = 0;
+  const speed = 55, total = 1800;
+  const tick = setInterval(() => {
+    reel.textContent = pool[Math.floor(Math.random() * pool.length)];
+    elapsed += speed;
+    if (elapsed >= total) {
+      clearInterval(tick);
+      reel.textContent = '🎉';
+      setTimeout(() => revealWinners(winners, 0, pool), 200);
+    }
+  }, speed);
+}
+
+function revealWinners(winners, idx, pool) {
+  const reel = document.getElementById('lot-reel');
+
+  if (idx >= winners.length) {
+    reel.textContent = '🏆';
+    lotRunning = false;
+    document.getElementById('btn-draw').disabled   = false;
+    document.getElementById('btn-redraw').disabled = false;
+    saveHist('lottery', {
+      total: pool.length, count: winners.length, winners
+    });
+    return;
+  }
+
+  let flashes = 0;
+  const spin = setInterval(() => {
+    reel.textContent = pool[Math.floor(Math.random() * pool.length)];
+    if (++flashes >= 8) {
+      clearInterval(spin);
+      reel.textContent = winners[idx];
+      const card = document.createElement('div');
+      card.className   = 'winner-card';
+      card.textContent = winners[idx];
+      document.getElementById('lot-results').appendChild(card);
+      setTimeout(() => revealWinners(winners, idx + 1, pool), 720);
+    }
+  }, 80);
+}
+
+// ── HISTORY (localStorage) ───────────────
+const HKEYS = { group: 'more_g_h10', lottery: 'more_l_h10', video: 'more_v_h10' };
+
+function saveHist(type, data) {
+  const list = JSON.parse(localStorage.getItem(HKEYS[type]) || '[]');
+  list.unshift({ date: new Date().toLocaleString('zh-TW'), ...data });
+  list.splice(10);
+  localStorage.setItem(HKEYS[type], JSON.stringify(list));
+  renderHist(type);
+}
+
+function renderHist(type) {
+  const list = JSON.parse(localStorage.getItem(HKEYS[type]) || '[]');
+
+  if (type === 'group') {
+    document.getElementById('grp-hbadge').textContent = list.length;
+    document.getElementById('grp-hlist').innerHTML = list.length
+      ? list.map(e => `
+          <div class="hentry">
+            <div class="hdate">${e.date}</div>
+            <div class="hlabel">共 ${e.total} 人分 ${e.n} 組</div>
+            <div class="hdetail">${e.groups.map(esc).join('<br>')}</div>
+          </div>`).join('')
+      : '<div class="hentry" style="color:var(--muted)">尚無紀錄</div>';
+  }
+
+  if (type === 'lottery') {
+    document.getElementById('lot-hbadge').textContent = list.length;
+    document.getElementById('lot-hlist').innerHTML = list.length
+      ? list.map(e => `
+          <div class="hentry">
+            <div class="hdate">${e.date}</div>
+            <div class="hlabel">🏆 ${e.winners.map(esc).join('、')}</div>
+            <div class="hdetail">從 ${e.total} 人中抽出 ${e.count} 人</div>
+          </div>`).join('')
+      : '<div class="hentry" style="color:var(--muted)">尚無紀錄</div>';
+  }
+
+  if (type === 'video') {
+    document.getElementById('vid-hbadge').textContent = list.length;
+    document.getElementById('vid-hlist').innerHTML = list.length
+      ? list.map(e => `
+          <div class="hentry hentry-vid" onclick="vidLoadFromHist('${esc(e.id)}','${esc(e.url || e.id)}')">
+            <img class="vthumb" src="https://img.youtube.com/vi/${esc(e.id)}/mqdefault.jpg" alt="">
+            <div>
+              <div class="hdate">${e.date}</div>
+              <div class="hlabel">${esc(e.title)}</div>
+            </div>
+          </div>`).join('')
+      : '<div class="hentry" style="color:var(--muted)">尚無紀錄</div>';
+  }
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Init
+renderHist('group');
+renderHist('lottery');
+renderHist('video');
+</script>
+</body>
+</html>
